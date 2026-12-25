@@ -4,6 +4,12 @@ A responsive bilingual personal finance app developed by MD. Emran Khondakar to 
 
 **[Open the live demo](https://mek-khondakar.github.io/Emran-portfolio/apps/my-money-tracker/)** · [View portfolio](https://mek-khondakar.github.io/Emran-portfolio/#projects)
 
+## Desktop preview
+
+![Desktop screenshot of the live My Money Tracker application](docs/desktop-preview.jpg)
+
+*Captured from the live site in a desktop browser. Finance demos use empty sample records.*
+
 ## Features
 - Income and daily expense entries with category filters
 - Monthly budgeting and balance overview

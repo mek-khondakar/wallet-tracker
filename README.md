@@ -2,7 +2,7 @@
 
 A responsive bilingual personal finance app developed by MD. Emran Khondakar to keep track of a student's everyday finances, university-related expenses, savings and budget.
 
-**[Open the live demo](https://mek-khondakar.github.io/Emran-portfolio/apps/my-money-tracker/)** · [View portfolio](https://mek-khondakar.github.io/Emran-portfolio/#projects)
+**[Open the live demo](https://mek-khondakar.github.io/wallet-tracker/)** · [View portfolio](https://mek-khondakar.github.io/Emran-portfolio/#projects)
 
 ## Desktop preview
 
@@ -31,7 +31,7 @@ The public demo starts with empty records. Entries are saved locally in the visi
 ## Demo and storage notes
 - Use fictional entries when exploring the public demo. It is not a hosted multi-user service and does not synchronize records between devices.
 - Browser storage can be cleared; export backups before clearing site data or changing devices.
-- Live deployment is currently served from the portfolio repository. The source code is maintained here.
+- The primary deployment is served from this repository via GitHub Pages. A [portfolio-hosted demo](https://mek-khondakar.github.io/Emran-portfolio/apps/my-money-tracker/) remains available.
 
 ## Technology
 HTML, CSS, JavaScript and browser LocalStorage.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" id="mek-page-top">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -319,6 +319,20 @@ select{flex:1;min-width:0;padding:10px 12px;border-radius:14px;border:1px solid 
 @media(min-width:1450px){.layout{grid-template-columns:minmax(400px,.8fr) minmax(0,1.5fr);gap:30px}.main{padding:28px}}
 
 </style>
+<style id="mek-project-footer-styles">
+/* MEK DevHub — developer credit and local back-to-top link */
+.mek-project-top-row{box-sizing:border-box;display:flex;justify-content:flex-end;align-items:center;max-width:100%;width:100%;margin:0 auto;padding:12px 0px 14px}
+.mek-project-top-row .mek-project-top{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font:600 25px/1 system-ui,sans-serif;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
+.mek-project-top-row .mek-project-top:hover{transform:translateY(-3px);box-shadow:0 5px 15px #0002}
+.mek-project-top-row .mek-project-top:focus-visible,.mek-project-credit a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.mek-project-credit{box-sizing:border-box;display:inline-flex;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:.3em;max-width:100%;margin-inline-start:auto;font:inherit;font-size:13px;line-height:1.5;text-align:right;overflow-wrap:anywhere}
+.mek-project-credit a{font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.mek-project-credit a:hover{text-decoration-thickness:2px}
+.mek-project-new-footer,.mek-project-credit-row{box-sizing:border-box;max-width:100%;margin:0 auto;display:flex;justify-content:flex-end;padding:14px 0px;border-top:1px solid var(--line)}
+
+
+@media(prefers-reduced-motion:reduce){.mek-project-top-row .mek-project-top{transition:none}.mek-project-top-row .mek-project-top:hover{transform:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -373,6 +387,8 @@ select{flex:1;min-width:0;padding:10px 12px;border-radius:14px;border:1px solid 
       <div id="list"></div>
     </div>
   </div>
+  <div class="mek-project-top-row"><a class="mek-project-top" href="#mek-page-top" aria-label="Back to top" title="Back to top">↑</a></div>
+  <footer class="mek-project-new-footer"><span class="mek-project-credit"><span>Developer:</span> <a href="https://mek-khondakar.github.io/Emran-portfolio/">MD Emran Khondakar</a></span></footer>
 </div>
 
 <button class="fab" onclick="openForm()" data-a="fab">+</button>

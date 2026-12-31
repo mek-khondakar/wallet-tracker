@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c4a43">
 <title>My Money Tracker</title>
-<meta name="application-version" content="1.1.1"><meta name="description" content="Track cash and bKash transfers, daily spending and monthly budgets in English or Bangla. Data stays in your browser.">
+<meta name="application-version" content="1.1.2"><meta name="description" content="Track cash and bKash transfers, daily spending and monthly budgets in English or Bangla. Data stays in your browser.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -436,6 +436,30 @@ body:has(#formSheet.open) .addbtn svg{transform:rotate(45deg)}
 #gate{background:linear-gradient(150deg,#111937f5,#26234df8);color:white;max-width:410px;text-align:center}
 #gate input{background:#ffffff10;color:white;border:1px solid #ffffff3b;letter-spacing:6px}
 #gate input::placeholder{letter-spacing:1px;color:#c3cce0}#gate .err{color:#ffadbb}
+#app .wIcon{position:relative}
+.wIcon.holding:after{content:"";position:absolute;inset:-3px;border-radius:17px;border:3px solid #96efff;animation:holdArc 3s linear forwards}
+@property --arc{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes holdArc{from{mask:conic-gradient(black var(--arc),transparent 0)}to{--arc:360deg;mask:conic-gradient(black var(--arc),transparent 0)}}
+#gate{backdrop-filter:blur(12px);border:1px solid #ffffff30}
+.pinLock{width:46px;color:#c2acff;filter:drop-shadow(0 0 8px #946aff88)}
+.pinLock circle{stroke-opacity:.35}
+#gate.busy circle{stroke-dasharray:90 49;stroke-opacity:1;transform-origin:center;animation:pinSpin .7s linear infinite}
+@keyframes pinSpin{to{transform:rotate(360deg)}}
+#gate.busy #pinpad{pointer-events:none;opacity:.65}
+#gate:has(#gateErr:not(:empty)) #pin1{border-color:#ff859e;animation:shake22 .28s}
+#pinpad button:active{background:radial-gradient(circle,#b9a4ff77,#9787ff33);transform:scale(.95)}
+#unlockBadge{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#103a36;color:#a0ffdb;padding:9px 17px;border:1px solid #60d4b288;border-radius:24px;display:flex;gap:8px;align-items:center;white-space:nowrap;pointer-events:none;z-index:12;animation:badgeExit 1s both}
+#unlockBadge svg{width:26px}
+#unlockBadge .arch{animation:liftLock .32s ease-out both}
+#unlockBadge .tick{stroke-dasharray:20;animation:drawTick .25s .18s both}
+@keyframes drawTick{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}
+@keyframes liftLock{from{transform:translateY(5px)}to{transform:translateY(0)}}
+@keyframes badgeExit{0%,72%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
+#savingsSheet.open .svc{animation:riseCard .32s ease-out backwards}
+#savingsSheet.open .c2{animation-delay:.05s}
+#savingsSheet.open .c3{animation-delay:.1s}
+@keyframes riseCard{from{opacity:.45;transform:translateY(8px)}}
+@media(max-height:680px){.pinLock{width:30px}}
 #gateTitle{padding-top:12px}#gateHint{font-size:13px;color:#c5cce3}
 #gateErr:not(:empty),.shake{animation:shake22 .25s}
 @keyframes shake22{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
@@ -517,7 +541,7 @@ nav.narrow{transform:scale(.95) translateY(4px)}nav .addbtn{height:56px;width:56
 </style></head>
 <body>
 <div id="curtain" hidden><button onclick="mask()">◉ Show balances · হিসাব দেখুন</button></div>
-<form class="sheet" id="gate" onsubmit="event.preventDefault();enterPin()"><h2 id="gateTitle"></h2><p id="gateHint"></p><input type="password" autocomplete="off" maxlength="12" id="pin1" inputmode="none" placeholder="PIN"><input type="password" autocomplete="off" maxlength="12" id="pin2" inputmode="none"><div id="pinpad"></div><p class="err" id="gateErr"></p><button type="submit" class="save" id="goPin"></button></form>
+<form class="sheet" id="gate" onsubmit="event.preventDefault();enterPin()"><svg class="pinLock" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="24" cy="24" r="22"/><path d="M18 22v-5a6 6 0 0 1 12 0v5"/><rect x="14" y="21" width="20" height="15" rx="4"/><path d="M24 26v5"/></svg><h2 id="gateTitle"></h2><p id="gateHint"></p><input type="password" autocomplete="off" maxlength="12" id="pin1" inputmode="none" placeholder="PIN"><input type="password" autocomplete="off" maxlength="12" id="pin2" inputmode="none"><div id="pinpad"></div><p class="err" role="alert" id="gateErr"></p><button type="submit" class="save" id="goPin"></button></form>
 <nav id="rail"></nav><main id="app"><header id="head"></header><button class="primary" style="margin-bottom:18px;width:100%" id="bring" onclick="$('up2').click()">পুরোনো হিসাব আনুন · Import JSON</button><div id="upcoming" class="panel" hidden></div><div id="stage"></div><div id="history2" class="panel" hidden><input id="q2" type="search" style="width:100%" oninput="search2()"><div id="batch" hidden></div><div id="results2"></div></div><footer style="text-align:center;font-size:12px;margin-top:23px"><a href="https://mek-khondakar.github.io/Emran-portfolio/" target="_blank" rel="noopener">Developed by MD Emran Khondakar</a> · <button onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button></footer></main>
 <div id="notice" role="status"></div>
 <section class="sheet" id="budgetSheet"><h2 data-i="thisMonth"></h2><p data-i="pB"></p><input type="number" min="0" required step=".01" style="width:100%;margin-bottom:12px" id="budget2"><button class="save" onclick="storeBudget()" data-i="save"></button></section>
@@ -1671,7 +1695,24 @@ let iv=bytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.
 return JSON.stringify({format:'mt21',salt:pack(s),iv:pack(iv),box:pack(cipher)})}
 async function unseal(z,k){return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(z.iv)},k,new Uint8Array(z.box))))}
 function resetIdle(){clearTimeout(idle);if(secret||$('gate').classList.contains('open'))idle=setTimeout(closeSheets,60000*Number(store2.getItem('lock22')||2))}
+let historyCap=25;
+function pinBusy(on){
+ $('gate').classList.toggle('busy',on);
+ $('goPin').disabled=on;
+ for(let id of ['pin1','pin2'])$(id).readOnly=on;
+ $('goPin').textContent=on?tr('Verifying…','যাচাই হচ্ছে…'):$('pin2').hidden?tr('Unlock','খুলুন'):tr('Create','তৈরি করুন');
+}
+function pinPulse(input){
+ $('gateErr').textContent='';
+ if(cfg.motion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)input.animate([{color:'#beacff',letterSpacing:'7px'},{color:'white',letterSpacing:'6px'}],150)
+}
+function granted(){
+ let badge=document.createElement('div');badge.id='unlockBadge';badge.role='status';
+ badge.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"><path class="arch" d="M9 16V9a7 7 0 0 1 14 0v1"/><rect x="5" y="15" width="22" height="16" rx="4"/><path class="tick" d="m11 22 4 4 6-7"/></svg>'+tr('Access granted','লক খুলেছে');
+ $('savingsSheet').prepend(badge);setTimeout(()=>badge.remove(),1000)
+}
 function lockNow(){
+$('unlockBadge')?.remove();pinBusy(false);
 epoch++;clearTimeout(idle);secret=null;sav=[];salt=null;rType='normal';
 for(let e of document.querySelectorAll('#gate input,#savingsSheet input'))e.value='';
 for(let id of ['sHist','sLoans','sNames','sErr','sTotal','sHand','sCash','sBk','sLoan','svDay','sSplitTot','gateErr'])$(id).replaceChildren();
@@ -1688,21 +1729,24 @@ $('gateHint').textContent=create?tr('Use 6–12 digits. A lost PIN cannot be rec
 $('pin2').placeholder=tr('Repeat PIN','পিন আবার দিন');$('goPin').textContent=create?tr('Create','তৈরি করুন'):tr('Unlock','খুলুন');
 showSheet('gate');resetIdle();$('pin1').focus()}
 async function enterPin(){
-let e=epoch,p=digits($('pin1').value),z=readBox(),err=$('gateErr');
+if($('goPin').disabled||!$('gate').classList.contains('open'))return;
+let e=epoch,p=digits($('pin1').value),z=privateVersion,err=$('gateErr');
 if(!crypto.subtle||store2 instanceof Map||!persistent){err.textContent=tr('Open in Chrome with storage enabled','স্টোরেজ চালু করে Chrome-এ খুলুন');return}
 if(waitUntil>Date.now()){err.textContent=tr('Wait 30 seconds','৩০ সেকেন্ড অপেক্ষা করুন');return}
 if(!/^\d{6,12}$/.test(p)||(!z&&digits($('pin2').value)!==p)){err.textContent=tr('Check your 6–12 digit PIN','৬–১২ সংখ্যার পিন মিলিয়ে দিন');return}
-$('goPin').disabled=true;
+err.textContent='';pinBusy(true);
 try{
+if(store2.getItem(vaultKey)!==privateVersion)throw Error('changed');
+z=JSON.parse(z||'null');
 let s=z?z.salt:bytes(16),key=await derive(p,s),rows=z?await unseal(z,key):[];
 if(epoch!==e)return;
 if(!z){
 let old=store2.getItem('portfolio_demo_emran_savings_v1')||store2.getItem('personal2_savings_v1')||store2.getItem('emran_savings_v1');
 if(old&&old!=='[]'&&confirm(tr('Copy previous private savings?','পুরোনো সঞ্চয় কপি করবেন?')))rows=checkedSavings(JSON.parse(old));
 let box=await seal(rows,key,s);if(epoch!==e)return;await writePrivate(box)}
-if(epoch!==e)return;secret=key;salt=s;sav=rows;attempts=0;$('pin1').value=$('pin2').value='';err.textContent='';openSavings();resetIdle();if(pendingFile){$('privateTools').open=true;$('pendingBtn').hidden=false}
-}catch{if(epoch===e){if(++attempts%5===0)waitUntil=Date.now()+30000;err.textContent=tr('Check PIN or local storage.','পিন বা স্টোরেজ যাচাই করুন।');$('pin1').value=''}}
-finally{$('goPin').disabled=false}}
+if(epoch!==e)return;secret=key;salt=s;sav=rows;attempts=0;$('pin1').value=$('pin2').value='';err.textContent='';openSavings();granted();resetIdle();if(pendingFile){$('privateTools').open=true;$('pendingBtn').hidden=false}
+}catch(ex){if(epoch===e){if(++attempts%5===0)waitUntil=Date.now()+30000;err.textContent=ex.name==='OperationError'?tr('Incorrect PIN. Try again.','পিন মেলেনি। আবার চেষ্টা করুন।'):tr('Check PIN or local storage.','পিন বা স্টোরেজ যাচাই করুন।');$('pin1').value=''}}
+finally{if(epoch===e)pinBusy(false)}}
 function checkedSavings(a){
 if(!Array.isArray(a)||!a.every(x=>Number.isSafeInteger(x.id)&&(!x.gid||/^g\d+$/.test(x.gid))&&Number.isFinite(x.amount)&&x.amount>0&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['deposit','lend','repay','move','spend'].includes(x.kind)&&Object.values(x).every(v=>typeof v==='number'||typeof v==='string')&&(!x.cat||!/[<>]/.test(x.cat))))throw Error();
 return a}
@@ -1736,12 +1780,12 @@ window.addEventListener('click',e=>{
 window.addEventListener('touchend',e=>{
   if(ignoreRelease&&e.cancelable)e.preventDefault()
 },{capture:true,passive:false});
-function cancelHold(){clearTimeout(hold);heldIcon=null}
+function cancelHold(){clearTimeout(hold);heldIcon?.icon.classList.remove("holding");heldIcon=null}
 document.addEventListener('pointerdown',e=>{
   resetIdle();cancelHold();
   const icon=e.target.closest('.moneycard .wIcon');
   if(!icon||!e.isPrimary||e.button!==0)return;
-  heldIcon={icon,id:e.pointerId};
+  icon.classList.add("holding");heldIcon={icon,id:e.pointerId};
   hold=setTimeout(()=>{
     const canOpen=heldIcon?.icon===icon&&icon.isConnected&&!document.hidden&&!blind;
     cancelHold();if(canOpen){ignoreRelease=true;gate()}
@@ -1808,10 +1852,10 @@ function groupLabel(g,T,lg){
 function openSavings(){
   if(!secret)return;
   $("sDate").value=ymd(new Date());$("sAmt").value="";$("sCashAmt").value="";$("sBkAmt").value="";$("sNote").value="";$("sErr").textContent="";
-  sAct="deposit";sPool="cash";resetForm();showSheet("savingsSheet");applySavings();
+  historyCap=25;sAct="deposit";sPool="cash";resetForm();showSheet("savingsSheet");applySavings();
 }
 function setSAct(a){
-  if(a!==sAct)sEditKey=null;
+  if(a!==sAct){historyCap=25;sEditKey=null;}
   sAct=a;
   if(a==="move")sPool="toBk";
   else if(sPool==="toBk"||sPool==="fromBk")sPool="cash";
@@ -1840,7 +1884,7 @@ function applySavings(){
   $("sPerson").placeholder=st("personPh");
   $("sNote").placeholder=sAct==="deposit"?st("srcPh"):sAct==="spend"?st("notePhSp"):mv?st("notePh3"):st("notePh2");
   updSplit();
-  $("hFrom").placeholder=st("homeFromPh");$("hNote").placeholder=st("homeNotePh");renderHome();
+  $("hFrom").placeholder=st("homeFromPh");$("hNote").placeholder=st("homeNotePh");if(!secret)renderHome();
   $("sCat").style.display=sAct==="spend"?"":"none";
   if(sAct==="spend")drawSpendCats();
   $("sSave").textContent=sEditKey?st("update"):st("add");
@@ -1853,13 +1897,13 @@ function renderKindList(kind){
   if(!list.length)return `<p class="note">${st("noEntry")}</p>`;
   const dep=kind==="deposit";
   const total=list.reduce((s,g)=>s+g.total,0);
-  return `<div class="sptot${dep?" dep":""}"><span>${dep?st("depTotal"):st("spTotal")}</span><b>${money(total)}</b></div>`+list.map(g=>{
+  return `<div class="sptot${dep?" dep":""}"><span>${dep?st("depTotal"):st("spTotal")}</span><b>${money(total)}</b></div>`+list.slice(0,historyCap).map(g=>{
     const ci=CATS.find(x=>x[0]===g.cat);
     const icon=dep?"🏦":(ci?ci[1]:"💸");
     const title=dep?(g.note||st("kDep")):spCatName(g.cat,lang);
     const sub=[g.date,whereText(g,SV[lang]),dep?"":g.note].filter(Boolean).map(esc).join(" · ");
     return `<div class="spr"><div class="spi">${icon}</div><div class="spm"><b>${esc(title)}</b><small>${sub}</small></div><div class="spa${dep?" pos":""}">${dep?"+":"−"}${money(g.total)}</div><button class="mini" onclick="editSav('${g.key}')">✎</button><button class="mini" onclick="delSav('${g.key}')">✕</button></div>`;
-  }).join("");
+  }).join("")+(list.length>historyCap?`<button type="button" class="save" onclick="historyCap+=25;$('sHist').innerHTML=renderKindList(sAct)">${tr('Show more','আরও দেখুন')}</button>`:"");
 }
 
 function renderSavings(){if(secret){savingsInfo();$('lockPeriod').value=store2.getItem('lock22')||'2'}
@@ -1871,7 +1915,7 @@ function renderSavings(){if(secret){savingsInfo();$('lockPeriod').value=store2.g
   $("sNames").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
   const mode=sAct,dep=mode==="deposit",spend=mode==="spend",listMode=dep||spend;
   $("sLoansT").style.display=$("sLoans").style.display=(mode==="lend"||mode==="repay")?"":"none";
-  $("sLoans").innerHTML=renderLoans();
+  $("sLoans").innerHTML=(mode==="lend"||mode==="repay")?renderLoans():"";
   $("sHistT").textContent=dep?st("depT"):spend?st("spTitle"):st("histT");
   $("sHist").innerHTML=dep?renderKindList("deposit"):spend?renderKindList("spend"):renderHist();
   // Top bar: total of the date selected in the form
@@ -2155,7 +2199,7 @@ $('bring').style.display=data.length||hm.length||conv.length?'none':'flex';theme
 planned();let m=data.filter(x=>x.date<=todayStr&&x.date.startsWith(thisMonth)),mi=sum(m,'income'),me=sum(m,'expense'),w=walletBalances(),p=budget?Math.round(100*me/budget):0;
 let labels=[tr('Overview','হোম'),tr('Analytics','বিশ্লেষণ'),tr('Transactions','লেনদেন'),tr('Wallet','ওয়ালেট'),tr('More','আরও')];
 $('rail').innerHTML=`<div class="brand desktop">${logo}My Money<br>Tracker</div>`+
-['house','chart-no-axes-column','plus','arrow-left-right','wallet','ellipsis'].map((n,i)=>`<button class="${i===2?'addbtn':i===3?'desktop':''} ${[0,1,-1,2,3][i]===pg?'sel':''}" onclick="${['jump(0)','jump(1)','openForm()','jump(2)','openWallet()','openData()'][i]}" aria-label="${i===2?t('fab'):labels[i>2?i-1:i]}">${I(n,i===2?25:21)}${i===2?'<span class="desktop">'+t('newE')+'</span>':labels[i>2?i-1:i]}</button>`).join('')+`<footer class="desktop"><small>My Money Tracker · 1.1.1</small><small>${credit}</small></footer>`;
+['house','chart-no-axes-column','plus','arrow-left-right','wallet','ellipsis'].map((n,i)=>`<button class="${i===2?'addbtn':i===3?'desktop':''} ${[0,1,-1,2,3][i]===pg?'sel':''}" onclick="${['jump(0)','jump(1)','openForm()','jump(2)','openWallet()','openData()'][i]}" aria-label="${i===2?t('fab'):labels[i>2?i-1:i]}">${I(n,i===2?25:21)}${i===2?'<span class="desktop">'+t('newE')+'</span>':labels[i>2?i-1:i]}</button>`).join('')+`<footer class="desktop"><small>My Money Tracker · 1.1.2</small><small>${credit}</small></footer>`;
 $('head').innerHTML=`${logo}<div><h1>${pg?labels[pg]:esc($('hello').textContent)}</h1><small>${now.toLocaleDateString(t('loc'),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small></div><div class="flex">${cfg.photo?'<img class="portrait" src="'+cfg.photo+'">':''}<button class="tool" onclick="langSwitch()">${tr('বাংলা','EN')}</button><button class="tool" title="${mode}" aria-label="Theme" onclick="cycle()">${I(({system:'monitor',light:'sun',dark:'moon'})[mode])}</button></div>`;
 $('history2').hidden=pg!==2;
 if(pg===3){walletPage();effects();return}if(pg===2){search2();$('stage').innerHTML='';effects();return}
@@ -2337,13 +2381,13 @@ ${check('glass','Glass','গ্লাস')}${check('motion','Motion','অ্য�
 <details><summary>↻ ${b('Monthly reminders','মাসিক রিমাইন্ডার')}</summary>${cycles.map((x,i)=>`<button class="dbtn" onclick="stopCycle(${x.id})">${esc(catLabel(x.category))} · ${money(x.amount)} ×</button>`).join('')||b('Enable on an entry to schedule monthly confirmation.','নতুন এন্ট্রিতে মাসিক অপশন চালু করুন।')}</details>
 <details><summary>${I('receipt')} ${b('Recently deleted','সম্প্রতি মোছা')} · ${bin.length}</summary>${bin.map(x=>`<button class="dbtn" onclick="recover22([${x.id}])">↶ ${x.date} · ${esc(catLabel(x.category))} · ${money(x.amount)}</button>`).join('')}</details>
 <details><summary>${b('Backup history & storage','ব্যাকআপ ইতিহাস ও স্টোরেজ')}</summary><small>${Math.round(Object.keys(store2).filter(k=>k.startsWith('m23')).reduce((s,k)=>s+store2.getItem(k).length*2,0)/1024)} KB · ${b('estimated','আনুমানিক')}</small><label>${b('Remind after days','কত দিন পর জানাবে')} <input type="number" min="1" max="90" value="${cfg.days}" onchange="config22('days',Math.max(1,Math.min(90,+this.value)))"></label>${get22('m23log',[]).map(x=>'<small>'+esc(x)+'</small>').join('')}</details>
-<details><summary>My Money Tracker · 1.1.1</summary><p>${b('Amounts now follow the selected language.','নির্বাচিত ভাষা অনুযায়ী টাকার অঙ্ক দেখাবে।')}</p>${credit}<p>${b('Offline edition · updates delivered as HTML','অফলাইন সংস্করণ · আপডেট HTML ফাইলে')}</p></details>`;
+<details><summary>My Money Tracker · 1.1.2</summary><p>${b('Faster history and smoother transitions.','দ্রুত হিসাবের তালিকা ও মসৃণ অ্যানিমেশন।')}</p>${credit}<p>${b('Offline edition · updates delivered as HTML','অফলাইন সংস্করণ · আপডেট HTML ফাইলে')}</p></details>`;
 $('lastCopy').textContent=store2.getItem('m23last')||'—';$('budgetLog').textContent=Object.entries(budgets).sort().reverse().map(([k,v])=>k+' · '+money(v)).join(' | ');showSheet('dataSheet')}
 function photo22(f){if(!f)return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=100;let side=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,100,100);config22('photo',c.toDataURL('image/jpeg',.85));URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
 function stopCycle(id){cycles=cycles.filter(x=>x.id!==id);put22('m23cycles',cycles);settings()}
 function pinBoard(){
 let pad=$('pinpad'),focus='pin1';$('pin1').onfocus=()=>focus='pin1';$('pin2').onfocus=()=>focus='pin2';
-pad.innerHTML='';for(let key of '123456789→0⌫'){let btn=document.createElement('button');btn.type='button';btn.textContent=key;btn.onclick=()=>{let input=$(focus);if(key==='→'){if(!$('pin2').hidden&&focus==='pin1')$('pin2').focus();else enterPin()}else if(key==='⌫')input.value=input.value.slice(0,-1);else if(input.value.length<12)input.value+=key};pad.append(btn)}}
+for(let id of ['pin1','pin2'])$(id).oninput=()=>pinPulse($(id));pad.innerHTML='';for(let key of '123456789→0⌫'){let btn=document.createElement('button');btn.type='button';btn.textContent=key;btn.onclick=()=>{if($('goPin').disabled)return;let input=$(focus);if(key==='→'){if(!$('pin2').hidden&&focus==='pin1')$('pin2').focus();else enterPin()}else if(key==='⌫')input.value=input.value.slice(0,-1);else if(input.value.length<12)input.value+=key;if(key!=='→')pinPulse(input)};pad.append(btn)}}
 async function changePin(){
 let e=epoch;if(!secret||writing)return;let p=$('newPin').value;
 if(!/^\d{6,12}$/.test(p)||p!==$('againPin').value)return alert(tr('Check new PIN','নতুন পিন মিলিয়ে নিন'));writing=true;

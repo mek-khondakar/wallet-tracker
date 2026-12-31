@@ -1,40 +1,37 @@
-# My Money Tracker — Wallet Tracker
+# My Money Tracker · 1.1
 
-A responsive bilingual personal finance app developed by MD. Emran Khondakar to keep track of a student's everyday finances, university-related expenses, savings and budget.
+[Open the live app](https://mek-khondakar.github.io/wallet-tracker/) · [Portfolio](https://mek-khondakar.github.io/Emran-portfolio/#projects)
 
-**[Open the live demo](https://mek-khondakar.github.io/wallet-tracker/)** · [View portfolio](https://mek-khondakar.github.io/Emran-portfolio/#projects)
+A bilingual browser app for everyday spending in Bangladesh. Track cash and bKash side by side, see where your money went and plan the rest of the month.
 
-## Desktop preview
+![Desktop overview with a navy balance card and monthly budget](docs/desktop-preview.jpg)
 
-![Desktop screenshot of the live My Money Tracker application](docs/desktop-preview.jpg)
+## First steps
 
-*Captured from the live site in a desktop browser. Finance demos use empty sample records.*
+1. Open **More → Opening balances** to record money you already have without counting it as income.
+2. Use **+** to record income or an expense. Select the wallet, category and date.
+3. Choose **Wallet → Transfer** to move money between cash and bKash. Only the optional fee counts as spending. The app records the transfer locally and does not move real money.
+4. Set monthly and category budgets. Explore the calendar, spending breakdown and balance trend under **Analytics**.
+5. Open **More → Statements** for a filtered wallet history and PDF or CSV exports.
 
-## Features
-- Income and daily expense entries with category filters
-- Monthly budgeting and balance overview
-- Cash and bKash wallet tracking and conversions
-- Savings, lending, repayment and home-related expenses
-- PDF/JPG reporting and JSON/CSV exports
-- Bengali and English interface
-- Mobile, tablet, laptop and desktop responsive layouts
+<img src="docs/mobile-preview.jpg" width="310" alt="Mobile layout with floating navigation">
 
-## Project structure
-- `index.html` — self-contained application interface, styling and logic.
+## Data and backups
+
+Records stay in the current browser. The published files include no personal transactions. There is no account or cloud sync. Browser data can be cleared. A downloaded file and the hosted app may use different storage.
+
+- Export JSON before moving between devices or clearing storage. Import it from **More** and review the merge counts. The main JSON file is readable by anyone who has it.
+- Private savings are separate from daily balances, reports and main backups. Use the separate encrypted backup for those records and keep the PIN safe. Unencrypted reports need to be protected separately.
+- Use sample entries on shared devices. This site shares its GitHub Pages origin with other projects by the same owner.
 
 ## Run locally
-Open `index.html` in a modern web browser. No server or build step is required. PDF and image-report export use the application's external libraries and may require internet access.
 
-## Data privacy
-The public demo starts with empty records. Entries are saved locally in the visitor's browser. No actual personal transactions are included.
+Download [index.html](https://github.com/mek-khondakar/wallet-tracker/blob/main/index.html) and open it in a modern browser. No build step is required. The HTML bundles its fonts, icons and reporting libraries. Browser support for storage, Web Crypto and downloads may vary when opening a local file.
 
-## Demo and storage notes
-- Use fictional entries when exploring the public demo. It is not a hosted multi-user service and does not synchronize records between devices.
-- Browser storage can be cleared; export backups before clearing site data or changing devices.
-- The primary deployment is served from this repository via GitHub Pages. A [portfolio-hosted demo](https://mek-khondakar.github.io/Emran-portfolio/apps/my-money-tracker/) remains available.
+## Release 1.1
 
-## Technology
-HTML, CSS, JavaScript and browser LocalStorage.
+The navy balance card has slower motion and read-only cash and bKash totals. The Wallet page separates transfers from statements. This release also fixes monthly budget persistence and checks dependent entries before a transfer is edited or removed.
 
-## Author
-[MD. Emran Khondakar](https://mek-khondakar.github.io/Emran-portfolio/) · [GitHub](https://github.com/mek-khondakar)
+Built with HTML, CSS, JavaScript, localStorage, Web Crypto, html2canvas and jsPDF.
+
+[MD Emran Khondakar](https://mek-khondakar.github.io/Emran-portfolio/) · [GitHub](https://github.com/mek-khondakar)

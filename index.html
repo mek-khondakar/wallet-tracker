@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c4a43">
 <title>My Money Tracker</title>
-<meta name="application-version" content="1.1"><meta name="description" content="Track cash and bKash transfers, daily spending and monthly budgets in English or Bangla. Data stays in your browser.">
+<meta name="application-version" content="1.1.1"><meta name="description" content="Track cash and bKash transfers, daily spending and monthly budgets in English or Bangla. Data stays in your browser.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -484,7 +484,7 @@ nav.narrow{transform:scale(.95) translateY(4px)}nav .addbtn{height:56px;width:56
 </style><style>.moneycard .waves{animation:none!important;width:84%;opacity:1}
 #app .walletline .readbal{display:flex;text-align:left;flex-direction:column;align-items:flex-start;gap:3px;width:49%;border-radius:12px;padding:6px 10px;background:#ffffff0c}
 #app .wIcon:hover{background:#ffffff24}
-#app .wIcon{width:44px;height:44px;border-radius:14px}
+#app .wIcon{touch-action:manipulation;user-select:none;-webkit-touch-callout:none;width:44px;height:44px;border-radius:14px}
 #app .wtop{margin:0 0 16px}.overall{margin-bottom:16px}.dist{background:linear-gradient(to right,#069273 var(--share),#db3679 var(--share));height:11px;border-radius:15px;margin:15px 0}
 #app .wc23{display:flex;cursor:default;background:radial-gradient(circle at 95% 20%,#ffffff20,transparent 42%),linear-gradient(120deg,#014941,#079476);color:white;border-radius:22px;padding:24px;align-items:start;flex-direction:column;gap:14px}
 #app .wc23.bkash{background:linear-gradient(125deg,#8f1048,#e52b78)}
@@ -1223,7 +1223,7 @@ let now=new Date(),todayStr=ymd(now),thisMonth=todayStr.slice(0,7);
 let yesterdayStr=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
 let type="expense",cat="খাবার",meal="",editingId=null;
 
-function money(n){return cfg.unit+Number(n||0).toLocaleString(cfg.bn?"bn-BD":"en-US",{maximumFractionDigits:2})}
+function money(n){return cfg.unit+Number(n||0).toLocaleString(lang==="bn"?"bn-BD":"en-US",{maximumFractionDigits:2})}
 function save(){store2.setItem(KEY,JSON.stringify(data.filter(x=>!x.feeRef)))}
 function monthKey(d){return d.slice(0,7)}
 function monthLabel(k){const [y,m]=k.split("-");return t("months")[Number(m)-1]+" "+y}
@@ -1239,6 +1239,8 @@ function greet(){
 }
 
 function applyLang(){
+  document.querySelectorAll('#keys button, #formSheet [data-quick]').forEach(b=>b.textContent=numeral(b.textContent));
+  $('amount').value=numeral($('amount').value);$('math').value=numeral($('math').value);
   document.documentElement.lang=lang;
   applySavings();
   document.title=t("title");
@@ -1500,8 +1502,15 @@ bn:{title:"মাসিক খরচের রিপোর্ট",period:"সম
   byCat:"খাত অনুযায়ী খরচ",noEntry:"কোনো হিসাব নেই",dayTot:"মোট টাকা",finalM:"এই মাসে মোট খরচ হয়েছে ",finalR:"এই সময়ে মোট খরচ হয়েছে ",
   days:["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"]}};
 let rLang="bn",rFmt="pdf";
-const nd=s=>String(s);
-const rMoney=n=>`<span class="rp-num">৳${nd(Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2}))}</span>`;
+function numeral(value,locale=lang){
+  const bn='০১২৩৪৫৬৭৮৯';
+  return String(value).replace(/[0-9০-৯]/g,d=>{
+    const i=bn.includes(d)?bn.indexOf(d):Number(d);
+    return locale==='bn'?bn[i]:String(i)
+  })
+}
+const nd=s=>numeral(s,rLang);
+const rMoney=n=>`<span class="rp-num">৳${Number(n||0).toLocaleString(L[rLang].loc,{maximumFractionDigits:2})}</span>`;
 const rCat=c=>{const x=CATS.find(y=>y[0]===c);return x?(rLang==="en"?x[2]:x[3]):c};
 const rSub=m=>{for(const k in SUBS){const x=SUBS[k].find(y=>y[0]===m);if(x)return rLang==="en"?x[1]:x[2]}return ""};
 const mealIdx=m=>{const i=MEALS.findIndex(x=>x[0]===m);return i<0?9:i};
@@ -1717,13 +1726,38 @@ let merged=sav.slice(),seen=new Set(sav.map(x=>x.id));
 for(let x of rows){if(seen.has(x.id)){if(!merged.some(y=>JSON.stringify(x)===JSON.stringify(y)))throw Error();continue}merged.push(x);seen.add(x.id)}
 if(confirm(tr('Add new private records only: ','শুধু নতুন ব্যক্তিগত হিসাব যোগ হবে » ')+(merged.length-sav.length))&&await saveSav(merged)){pendingFile=null;$('pendingBtn').hidden=true;applySavings();$('privateTools').open=false}
 }catch{if(epoch===e)alert(tr('Check file, backup PIN or conflicting entries.','ফাইল, ব্যাকআপ পিন বা একই আইডির ভিন্ন হিসাব পরীক্ষা করুন।'))}}
-document.addEventListener('pointerdown',e=>{resetIdle();if(e.target.closest('.moneycard .big'))hold=setTimeout(gate,3000)});
-for(let n of ['pointerup','pointercancel','scroll'])window.addEventListener(n,()=>clearTimeout(hold),true);
+let heldIcon=null,ignoreRelease=false;
+window.addEventListener('pointerdown',()=>{ignoreRelease=false},true);
+window.addEventListener('click',e=>{
+  if(ignoreRelease&&e.target.closest?.('#scrim,#gate')){
+    ignoreRelease=false;e.preventDefault();e.stopImmediatePropagation()
+  }
+},true);
+window.addEventListener('touchend',e=>{
+  if(ignoreRelease&&e.cancelable)e.preventDefault()
+},{capture:true,passive:false});
+function cancelHold(){clearTimeout(hold);heldIcon=null}
+document.addEventListener('pointerdown',e=>{
+  resetIdle();cancelHold();
+  const icon=e.target.closest('.moneycard .wIcon');
+  if(!icon||!e.isPrimary||e.button!==0)return;
+  heldIcon={icon,id:e.pointerId};
+  hold=setTimeout(()=>{
+    const canOpen=heldIcon?.icon===icon&&icon.isConnected&&!document.hidden&&!blind;
+    cancelHold();if(canOpen){ignoreRelease=true;gate()}
+  },3000);
+});
+document.addEventListener('pointermove',e=>{
+  if(!heldIcon||heldIcon.id!==e.pointerId)return;
+  const r=heldIcon.icon.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancelHold()
+},true);
+for(const event of ['pointerup','pointercancel','scroll','blur','dragstart'])window.addEventListener(event,cancelHold,event!=='blur');
 document.addEventListener('keydown',e=>{resetIdle();if(e.altKey&&e.shiftKey&&e.code==='KeyS')gate()});
-function onLeave(){clearTimeout(hold);if(secret||$('gate').classList.contains('open'))closeSheets()}
+function onLeave(){cancelHold();if(secret||$('gate').classList.contains('open'))closeSheets()}
 window.addEventListener('pagehide',onLeave);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.moneycard'))e.preventDefault()});
-document.addEventListener('touchstart',e=>{if(e.touches.length>1)clearTimeout(hold)},{passive:true});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)cancelHold()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onLeave();else rollover()});
 
 let sAct="deposit",sPool="cash";
@@ -2104,7 +2138,7 @@ function jump(i){selected.clear();pg=i;closeSheets();render();scrollTo(0,0)}
 function quickIncome(){openForm();document.querySelector('[data-t=income]').click()}
 function theme(){document.documentElement.dataset.mode=mode==='system'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):mode}
 function cycle(){mode=({system:'light',light:'dark',dark:'system'})[mode];store2.setItem('m23mode',mode);theme();render();notify(tr('Theme · '+mode,'থিম · '+({system:'সিস্টেম',light:'লাইট',dark:'ডার্ক'})[mode]))}
-function langSwitch(){lang=tr('bn','en');store2.setItem(LK,lang);applyLang();drawReportSeg()}
+function langSwitch(){lang=tr('bn','en');store2.setItem(LK,lang);applyLang();drawReportSeg();if($('dataSheet').classList.contains('open'))settings()}
 function entries(list){let last='',totals={};for(let x of list)if(x.type==='expense')totals[x.date]=(totals[x.date]||0)+x.amount;return list.map(x=>{
 let header=pg===2&&last!==x.date?'<div class="day"><b>'+dayLabel(x.date)+'</b><span>'+(totals[x.date]?t('spentDay')+money(totals[x.date]):'')+'</span></div>':'';last=x.date;
 let k=EXP.findIndex(e=>e[0]===x.category),inc=x.type==='income';
@@ -2121,23 +2155,23 @@ $('bring').style.display=data.length||hm.length||conv.length?'none':'flex';theme
 planned();let m=data.filter(x=>x.date<=todayStr&&x.date.startsWith(thisMonth)),mi=sum(m,'income'),me=sum(m,'expense'),w=walletBalances(),p=budget?Math.round(100*me/budget):0;
 let labels=[tr('Overview','হোম'),tr('Analytics','বিশ্লেষণ'),tr('Transactions','লেনদেন'),tr('Wallet','ওয়ালেট'),tr('More','আরও')];
 $('rail').innerHTML=`<div class="brand desktop">${logo}My Money<br>Tracker</div>`+
-['house','chart-no-axes-column','plus','arrow-left-right','wallet','ellipsis'].map((n,i)=>`<button class="${i===2?'addbtn':i===3?'desktop':''} ${[0,1,-1,2,3][i]===pg?'sel':''}" onclick="${['jump(0)','jump(1)','openForm()','jump(2)','openWallet()','openData()'][i]}" aria-label="${i===2?t('fab'):labels[i>2?i-1:i]}">${I(n,i===2?25:21)}${i===2?'<span class="desktop">'+t('newE')+'</span>':labels[i>2?i-1:i]}</button>`).join('')+`<footer class="desktop"><small>My Money Tracker · 1.1</small><small>${credit}</small></footer>`;
+['house','chart-no-axes-column','plus','arrow-left-right','wallet','ellipsis'].map((n,i)=>`<button class="${i===2?'addbtn':i===3?'desktop':''} ${[0,1,-1,2,3][i]===pg?'sel':''}" onclick="${['jump(0)','jump(1)','openForm()','jump(2)','openWallet()','openData()'][i]}" aria-label="${i===2?t('fab'):labels[i>2?i-1:i]}">${I(n,i===2?25:21)}${i===2?'<span class="desktop">'+t('newE')+'</span>':labels[i>2?i-1:i]}</button>`).join('')+`<footer class="desktop"><small>My Money Tracker · 1.1.1</small><small>${credit}</small></footer>`;
 $('head').innerHTML=`${logo}<div><h1>${pg?labels[pg]:esc($('hello').textContent)}</h1><small>${now.toLocaleDateString(t('loc'),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small></div><div class="flex">${cfg.photo?'<img class="portrait" src="'+cfg.photo+'">':''}<button class="tool" onclick="langSwitch()">${tr('বাংলা','EN')}</button><button class="tool" title="${mode}" aria-label="Theme" onclick="cycle()">${I(({system:'monitor',light:'sun',dark:'moon'})[mode])}</button></div>`;
 $('history2').hidden=pg!==2;
 if(pg===3){walletPage();effects();return}if(pg===2){search2();$('stage').innerHTML='';effects();return}
 if(pg===1){analytics();effects();return}
 let cash=n=>blind?'••••':money(n);
 $('stage').innerHTML=`<div class="grid2"><section class="moneycard"><svg class="waves" viewBox="0 0 300 240" preserveAspectRatio="none">${Array.from({length:32},(_,i)=>'<path d="M '+(i*6)+' 270 Q 90 '+(75+i*4)+' 195 '+(90+i*3)+' T 335 '+(-110+i*5)+'" fill="none" stroke="#bedfff" opacity=".21"/>').join('')}</svg>
-<div><div class="spread"><button onclick="mask()"><small>${t('curBal')}</small>${I(blind?'eye-off':'eye',17)}</button><button class="wIcon" onclick="openWallet()" aria-label="Wallet">${I('wallet',24)}</button></div><div class="big">${cash(w.cash+w.bk)}</div></div>
+<div><div class="spread"><button onclick="mask()"><small>${t('curBal')}</small>${I(blind?'eye-off':'eye',17)}</button><button class="wIcon" type="button" aria-label="${tr('Hold wallet for 3 seconds','ওয়ালেট ৩ সেকেন্ড চেপে ধরুন')}">${I('wallet',24)}</button></div><div class="big">${cash(w.cash+w.bk)}</div></div>
 <div class="walletline">${['cash','bkash'].map(k=>`<div class="readbal"><small>${wn(k)}</small><b>${cash(bal23(k,w))}</b></div>`).join('')}</div></section>
 <section class="panel"><div class="spread"><h3>${tr('Monthly budget','মাসিক বাজেট')}</h3><button class="link" onclick="setBudget()">${I('pencil',15)} ${tr('Edit','বদলান')}</button></div>
-<div class="flex" style="margin:15px 0;gap:20px"><div class="ring" style="background:conic-gradient(${p>=100?'var(--exp)':p>80?'#dd7726':p>60?'#e5ad28':'var(--blue)'} ${Math.min(100,p)}%,var(--chip) 0)"><div>${budget?p+'%':'—'}<small>${tr('used','খরচ')}</small></div></div><div><small>${budget?(me>budget?tr('Over budget','বেশি খরচ'):tr('Remaining','বাকি আছে')):t('setB')}</small><b style="font-size:23px">${budget?money(Math.abs(budget-me)):'—'}</b><small>${money(me)} / ${money(budget)}</small></div></div>
+<div class="flex" style="margin:15px 0;gap:20px"><div class="ring" style="background:conic-gradient(${p>=100?'var(--exp)':p>80?'#dd7726':p>60?'#e5ad28':'var(--blue)'} ${Math.min(100,p)}%,var(--chip) 0)"><div>${budget?numeral(p)+'%':'—'}<small>${tr('used','খরচ')}</small></div></div><div><small>${budget?(me>budget?tr('Over budget','বেশি খরচ'):tr('Remaining','বাকি আছে')):t('setB')}</small><b style="font-size:23px">${budget?money(Math.abs(budget-me)):'—'}</b><small>${money(me)} / ${money(budget)}</small></div></div>
 <div class="spread stats">${[mi,me,mi-me].map((n,i)=>`<span><small>${[tr('Income','আয়'),t('spent'),tr('Net','নিট')][i]}</small><b style="color:${['var(--inc)','var(--exp)','inherit'][i]}">${money(n)}</b></span>`).join('')}</div></section></div>
 <div class="grid2 lower">${weekly()}<section class="panel"><div class="spread" style="margin-bottom:8px"><h3>${tr('Recent transactions','সাম্প্রতিক লেনদেন')}</h3><button class="link" onclick="jump(2)">${tr('View all','সব দেখুন')} ${I('chevron-right',15)}</button></div>${entries(data.filter(x=>x.date<=todayStr).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,5))}</section></div>`;
 overview23();effects();wave23()}
 function analytics(){
 let arr=data.filter(x=>x.date<=todayStr&&(!spanDays||x.date>=D(1-spanDays)&&x.date<=todayStr)),total=sum(arr,'expense'),cats=EXP.map(([c])=>[c,sum(arr.filter(x=>x.category===c),'expense')]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
-$('stage').innerHTML=`<div class="grid2">${weekly()}<section class="panel"><div class="spread"><h3>${tr('By category','খাত অনুযায়ী')}</h3><select onchange="spanDays=+this.value;analytics()">${[7,30,90,0].map(v=>'<option value="'+v+'" '+(spanDays===v?'selected':'')+'>'+(v?v+tr(' days',' দিন'):t('allM'))+'</option>').join('')}</select></div><h2>${money(total)}</h2>${cats.map(([c,a],i)=>`<div class="spread">${catName(c)}<b>${money(a)} · ${Math.round(a*100/total)}%</b></div><div style="margin:6px 0 16px;background:var(--chip);border-radius:8px"><div style="border-radius:8px;height:9px;background:${palette[(i+2)%5][0]};width:${a*100/total}%"></div></div>`).join('')}<button class="link" onclick="openCatBrowser()">${tr('Custom dates & details','তারিখ ও বিস্তারিত')} →</button></section></div><button class="primary" onclick="openReport()">${t('report')}</button><div id="extra22"></div>`;charts22()}
+$('stage').innerHTML=`<div class="grid2">${weekly()}<section class="panel"><div class="spread"><h3>${tr('By category','খাত অনুযায়ী')}</h3><select onchange="spanDays=+this.value;analytics()">${[7,30,90,0].map(v=>'<option value="'+v+'" '+(spanDays===v?'selected':'')+'>'+(v?v+tr(' days',' দিন'):t('allM'))+'</option>').join('')}</select></div><h2>${money(total)}</h2>${cats.map(([c,a],i)=>`<div class="spread">${catName(c)}<b>${money(a)} · ${numeral(Math.round(a*100/total))}%</b></div><div style="margin:6px 0 16px;background:var(--chip);border-radius:8px"><div style="border-radius:8px;height:9px;background:${palette[(i+2)%5][0]};width:${a*100/total}%"></div></div>`).join('')}<button class="link" onclick="openCatBrowser()">${tr('Custom dates & details','তারিখ ও বিস্তারিত')} →</button></section></div><button class="primary" onclick="openReport()">${t('report')}</button><div id="extra22"></div>`;charts22()}
 function search2(){batchBar();
 $('q2').placeholder=tr('Search category, note, wallet or amount','খাত, নোট, ওয়ালেট বা টাকা খুঁজুন');
 let a=$('filterMonth').value,b=$('filterType').value,q=digits($('q2').value).toLowerCase();
@@ -2189,10 +2223,10 @@ if(data.some(x=>x.date>todayStr)){plans.push(...data.filter(x=>x.date>todayStr&&
 let pendingId=null;
 function dropPlan(id){if(confirm(t('cDel'))){plans=plans.filter(x=>x.id!==id);prefs();render()}}
 function editPlan(id){fillEntry(plans.find(x=>x.id===id));pendingId=id}
-function fillEntry(x){openForm();({type,cat,meal,wallet}={type:x.type,cat:x.category,meal:x.mealType||'',wallet:x.wallet||'cash'});$('amount').value=x.amount;$('date').value=x.date;$('note').value=x.note||'';drawForm()}
+function fillEntry(x){openForm();({type,cat,meal,wallet}={type:x.type,cat:x.category,meal:x.mealType||'',wallet:x.wallet||'cash'});$('amount').value=x.amount;live22();$('date').value=x.date;$('note').value=x.note||'';drawForm()}
 function favorite(){let amount=Number(digits($('amount').value));if(!(amount>0))return $('err').textContent=t('eAmt');favs.push({id:Date.now(),date:todayStr,type,amount,category:cat,mealType:meal,note:$('note').value,wallet});prefs();favorites()}
 function favorites(){$('favlist').innerHTML=favs.map((x,i)=>`<div class="spread"><button class="chip" onclick="fillEntry({...favs[${i}],date:todayStr})">${catName(x.category)} · ${money(x.amount)}</button><button class="chip" onclick="favs.splice(${i},1);prefs();favorites()">×</button></div>`).join('')}
-function calc(){let v=digits($('math').value).replace(/\s/g,'');if(!/^\d+(?:\.\d+)?(?:[+*-]\d+(?:\.\d+)?)*$/.test(v))return $('math').setCustomValidity('120+30-10'),$('math').reportValidity();let n=v.match(/[+-]?[^+-]+/g).reduce((s,r)=>s+r.split('*').reduce((a,b)=>a*Number(b),1),0);$('amount').value=n>0?n.toFixed(2):''}
+function calc(){let v=digits($('math').value).replace(/\s/g,'');if(!/^\d+(?:\.\d+)?(?:[+*-]\d+(?:\.\d+)?)*$/.test(v))return $('math').setCustomValidity('120+30-10'),$('math').reportValidity();let n=v.match(/[+-]?[^+-]+/g).reduce((s,r)=>s+r.split('*').reduce((a,b)=>a*Number(b),1),0);$('amount').value=n>0?numeral(n.toFixed(2)):''}
 function mask(){blind=!blind;document.body.classList.toggle('masked',blind);$('curtain').hidden=!blind;document.querySelector('#app').inert=blind;$('rail').inert=blind;dashboard()}
 function prevSettings(){
 $('lastCopy').textContent=store2.getItem('m23last')||'—';
@@ -2205,7 +2239,7 @@ function showSheet(id){$('app').inert=true;$('rail').inert=true;if(secret&&!["sa
 document.querySelectorAll('.sheet').forEach(e=>{if(e.querySelector(".svback"))return;let x=document.createElement('button');x.type='button';x.className='xbtn';x.textContent='×';x.ariaLabel='Close';x.onclick=closeSheets;e.prepend(x)});
 $('history2').insertBefore(document.querySelector('.filters'),$('results2'));
 $('amount').insertAdjacentHTML('afterend','');
-document.querySelector('.amt').insertAdjacentHTML('afterend','<div style="display:flex;gap:6px;margin-bottom:10px">'+[20,50,100,500].map(n=>'<button class="chip" onclick="let a=document.getElementById(\'amount\');a.value=+digits(a.value)+'+n+';live22()">+৳'+n+'</button>').join('')+'</div>');
+document.querySelector('.amt').insertAdjacentHTML('afterend','<div style="display:flex;gap:6px;margin-bottom:10px">'+[20,50,100,500].map(n=>'<button class="chip" data-quick onclick="let a=document.getElementById(\'amount\');a.value=+digits(a.value)+'+n+';live22()">+৳'+n+'</button>').join('')+'</div>');
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 
 
@@ -2294,7 +2328,7 @@ $('settings22').innerHTML=`<details><summary>${I('user')} ${b('Profile & numbers
 <input maxlength="30" id="who" value="${esc(cfg.name||'')}" placeholder="Emran" onchange="config22('name',this.value)">
 <label>${b('Photo','ছবি')}<input type="file" accept="image/*" onchange="photo22(this.files[0])"></label>
 ${cfg.photo?'<button class="chip" onclick="config22(\'photo\',\'\')">× Photo</button>':''}
-${check('bn','Bangla numerals','বাংলা সংখ্যা')}
+<small>${b('Numbers follow the selected language.','ভাষা অনুযায়ী সংখ্যা বদলায়।')}</small>
 <label>${b('Currency label only','শুধু মুদ্রার চিহ্ন')} <select onchange="config22('unit',this.value)">${['৳','$','€','£','₹'].map(x=>'<option '+(x===cfg.unit?'selected':'')+'>'+x+'</option>').join('')}</select></label></details>
 <details id="looks"><summary>${I('sun')} ${b('Appearance','ডিজাইন ও থিম')}</summary><div class="themes">${colors.map(([n,a,c],i)=>`<button style="background:linear-gradient(120deg,${a},${c})" onclick="config22('palette',${i})">${cfg.palette===i?'✓ ':''}${n}</button>`).join('')}</div>
 ${check('glass','Glass','গ্লাস')}${check('motion','Motion','অ্যানিমেশন')}${check('compact','Compact','কম ফাঁকা')}${check('haptic','Haptic feedback','ভাইব্রেশন')}
@@ -2303,7 +2337,7 @@ ${check('glass','Glass','গ্লাস')}${check('motion','Motion','অ্য�
 <details><summary>↻ ${b('Monthly reminders','মাসিক রিমাইন্ডার')}</summary>${cycles.map((x,i)=>`<button class="dbtn" onclick="stopCycle(${x.id})">${esc(catLabel(x.category))} · ${money(x.amount)} ×</button>`).join('')||b('Enable on an entry to schedule monthly confirmation.','নতুন এন্ট্রিতে মাসিক অপশন চালু করুন।')}</details>
 <details><summary>${I('receipt')} ${b('Recently deleted','সম্প্রতি মোছা')} · ${bin.length}</summary>${bin.map(x=>`<button class="dbtn" onclick="recover22([${x.id}])">↶ ${x.date} · ${esc(catLabel(x.category))} · ${money(x.amount)}</button>`).join('')}</details>
 <details><summary>${b('Backup history & storage','ব্যাকআপ ইতিহাস ও স্টোরেজ')}</summary><small>${Math.round(Object.keys(store2).filter(k=>k.startsWith('m23')).reduce((s,k)=>s+store2.getItem(k).length*2,0)/1024)} KB · ${b('estimated','আনুমানিক')}</small><label>${b('Remind after days','কত দিন পর জানাবে')} <input type="number" min="1" max="90" value="${cfg.days}" onchange="config22('days',Math.max(1,Math.min(90,+this.value)))"></label>${get22('m23log',[]).map(x=>'<small>'+esc(x)+'</small>').join('')}</details>
-<details><summary>My Money Tracker · 1.1</summary><p>${b('Wallet statements, fluid waves, opening balances and budget fixes.','নতুন ওয়ালেট, ঢেউ, শুরুর ব্যালেন্স ও বাজেট সংশোধন।')}</p>${credit}<p>${b('Offline edition · updates delivered as HTML','অফলাইন সংস্করণ · আপডেট HTML ফাইলে')}</p></details>`;
+<details><summary>My Money Tracker · 1.1.1</summary><p>${b('Amounts now follow the selected language.','নির্বাচিত ভাষা অনুযায়ী টাকার অঙ্ক দেখাবে।')}</p>${credit}<p>${b('Offline edition · updates delivered as HTML','অফলাইন সংস্করণ · আপডেট HTML ফাইলে')}</p></details>`;
 $('lastCopy').textContent=store2.getItem('m23last')||'—';$('budgetLog').textContent=Object.entries(budgets).sort().reverse().map(([k,v])=>k+' · '+money(v)).join(' | ');showSheet('dataSheet')}
 function photo22(f){if(!f)return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=100;let side=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,100,100);config22('photo',c.toDataURL('image/jpeg',.85));URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
 function stopCycle(id){cycles=cycles.filter(x=>x.id!==id);put22('m23cycles',cycles);settings()}
@@ -2318,8 +2352,8 @@ async function writePrivate(box){let v=privateVersion;let fn=()=>{if(store2.getI
 function savingsInfo(){if(!secret)return;let rows=sav.filter(x=>x.date.startsWith(thisMonth));$('privateStats').innerHTML=`<details><summary>${tr('Private summary & search','ব্যক্তিগত সারাংশ ও সার্চ')}</summary><p>${monthLabel(thisMonth)} · +${money(sumKind('deposit'))} / −${money(sumKind('spend'))}</p><input type="search" placeholder="${tr('Name, note or date','নাম, নোট বা তারিখ')}" oninput="privateFind(this.value)"><div id="pvResult"></div></details>`;function sumKind(k){return rows.reduce((a,x)=>a+(x.kind===k?x.amount:0),0)}}
 function privateFind(q){$('pvResult').innerHTML=sav.filter(x=>[x.date,x.note,x.person,x.amount,x.kind].join(' ').toLowerCase().includes(digits(q).toLowerCase())).map(x=>'<p>'+esc(x.date+' · '+(x.person||x.note||x.kind))+' · '+money(x.amount)+'</p>').join('')}
 function numeric22(e){let v=digits(e.value);if(!/^\d*(\.\d{0,2})?$/.test(v))return;let [a,b]=v.split('.');e.value=(a?a.replace(/\B(?=(\d{3})+(?!\d))/g,','):'')+(b!==undefined?'.'+b:'')}
-function live22(){let element=$('amount');numeric22(element);element.style.fontSize=element.value.length>13?'20px':'30px'}
-function keypad(){for(let k of ['7','8','9','+','4','5','6','−','1','2','3','*','C','0','.','⌫']){let b=document.createElement('button');b.type='button';b.textContent=k;b.className='chip';b.onclick=()=>{let a=$('math');a.setCustomValidity('');a.value=k==='C'?'':k==='⌫'?a.value.slice(0,-1):a.value+(k==='−'?'-':k)};$('keys').append(b)}}
+function live22(){let element=$('amount');numeric22(element);element.value=numeral(element.value);element.style.fontSize=element.value.length>13?'20px':'30px'}
+function keypad(){for(let k of ['7','8','9','+','4','5','6','−','1','2','3','*','C','0','.','⌫']){let b=document.createElement('button');b.type='button';b.textContent=k;b.className='chip';b.onclick=()=>{let a=$('math');a.setCustomValidity('');a.value=k==='C'?'':k==='⌫'?a.value.slice(0,-1):a.value+(k==='−'?'-':numeral(k))};$('keys').append(b)}}
 
 
 let calDate=new Date(now.getFullYear(),now.getMonth(),1);
@@ -2341,7 +2375,7 @@ $('extra22').innerHTML=`<section class="panel spread"><button class="tool" oncli
 <div class="grid2"><section class="panel"><h3>${tr('Monthly spending','মাসিক খরচ')} · ${money(spent)}</h3>
 <svg class="donut" viewBox="0 0 140 140"><circle cx="70" cy="70" r="51" fill="none" stroke="var(--chip)" stroke-width="20"/>${arc}<text x="70" y="75" text-anchor="middle" font-size="14" fill="currentColor">${cats.length} ${tr('groups','খাত')}</text></svg>
 ${segments.map((g,i)=>`<button class="legend" onclick="pickCat(${i})"><i style="background:${cols[i%6]}"></i>${esc(catLabel(g[0].category))} · ${money(sum(g,'expense'))}</button>`).join('')}</section>
-<section class="panel"><h3>${tr('Expense calendar','খরচের ক্যালেন্ডার')}</h3><div class="calendar">${Array.from({length:7},(_,i)=>'<small>'+new Date(2024,0,7+i).toLocaleDateString(t('loc'),{weekday:'short'})+'</small>').join('')}${'<i></i>'.repeat(calDate.getDay())}${days.map((d,i)=>cell(d,i+1)).join('')}</div><small>${tr('Select a day to view entries','লেনদেন দেখতে তারিখ চাপুন')}</small></section>
+<section class="panel"><h3>${tr('Expense calendar','খরচের ক্যালেন্ডার')}</h3><div class="calendar">${Array.from({length:7},(_,i)=>'<small>'+new Date(2024,0,7+i).toLocaleDateString(t('loc'),{weekday:'short'})+'</small>').join('')}${'<i></i>'.repeat(calDate.getDay())}${days.map((d,i)=>cell(d,numeral(i+1))).join('')}</div><small>${tr('Select a day to view entries','লেনদেন দেখতে তারিখ চাপুন')}</small></section>
 <section class="panel"><h3>${tr('Monthly comparison','মাসের তুলনা')}</h3><small>🟢 ${t('income')} · 🟠 ${t('expense')}</small><div class="compare">${bars.map(([d,i,e])=>`<button title="${money(i)} / ${money(e)}" onclick="day22('${d}')"><i style="height:${Math.max(1,100*i/max)}%"></i><i style="height:${Math.max(1,100*e/max)}%"></i><small>${d.slice(5)}</small></button>`).join('')}</div></section>
 <section class="panel"><h3>${tr('Balance trend','ব্যালেন্সের পরিবর্তন')}</h3><svg viewBox="0 0 300 120" width="100%"><polyline points="${xy.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3.7" fill="var(--accent)" onclick="day22('${days[i]}')"><title>${days[i]} · ${money(points[i])}</title></circle>`).join('')}</svg><small>${tr('Net','নিট')} · ${money(income-spent)}</small></section></div>
 <section class="panel"><h3>${year} · ${tr('Daily spending','দৈনিক খরচ')}</h3><div class="heat">${'<i></i>'.repeat(new Date(year,0,1).getDay())}${daysYear.map(d=>cell(d,'')).join('')}</div><small>${tr('Jan → Dec · Darker means more spent','জানুয়ারি → ডিসেম্বর · গাঢ় রঙে বেশি খরচ')}</small></section>`}
@@ -2383,7 +2417,7 @@ $('preview23').textContent=wn(from)+' '+money(before)+' → '+money(before-a-f)+
 function walletPage(){
 let w=walletBalances(),total=w.cash+w.bk,share=total>0&&Math.min(w.cash,w.bk)>=0?w.cash/total*100:0;
 $('stage').innerHTML=`<div class="spread wtop"><button class="link" onclick="${pocket?'openWallet()':'jump(0)'}">← ${pocket?tr('Wallets','ওয়ালেট'):tr('Home','হোম')}</button><button class="primary" onclick="transfer23()">${I('arrow-left-right')} ${tr('Transfer','ট্রান্সফার')}</button></div>
-${pocket?'':`<section class="panel overall"><small>${t('curBal')}</small><h1>${money(total)}</h1><div class="dist" style="--share:${share}%"></div><div class="spread"><small>${t('wCash')} ${share.toFixed(1)}%</small><small>${t('wBk')} ${total>0&&Math.min(w.cash,w.bk)>=0?(100-share).toFixed(1):0}%</small></div></section>`}
+${pocket?'':`<section class="panel overall"><small>${t('curBal')}</small><h1>${money(total)}</h1><div class="dist" style="--share:${share}%"></div><div class="spread"><small>${t('wCash')} ${numeral(share.toFixed(1))}%</small><small>${t('wBk')} ${numeral(total>0&&Math.min(w.cash,w.bk)>=0?(100-share).toFixed(1):0)}%</small></div></section>`}
 <div class="grid2 ${pocket?'solo':''}">${(pocket?[pocket]:['cash','bkash']).map(k=>`<div class="wc23 ${k}"><span>${I('wallet',22)} ${wn(k)}</span><b>${money(bal23(k))}</b><span>${tr('Opening balance','শুরুর ব্যালেন্স')} · ${money(opening[k])}</span></div>`).join('')}</div>
 ${!pocket?`<section class="panel"><h3>${t('cvHist')}</h3><input type="search" id="findConv" placeholder="${tr('Search transfers','ট্রান্সফার খুঁজুন')}" oninput="history23(this.value)"><div id="convAll"></div></section>`:
 `<div class="spread wtop"><button class="link" onclick="walletEntry(true)">＋ ${t('income')}</button><button class="link" onclick="walletEntry(false)">− ${t('expense')}</button></div>

@@ -1,4 +1,4 @@
-# My Money Tracker · 1.1
+# My Money Tracker · 1.1.1
 
 [Open the live app](https://mek-khondakar.github.io/wallet-tracker/) · [Portfolio](https://mek-khondakar.github.io/Emran-portfolio/#projects)
 
@@ -27,6 +27,10 @@ Records stay in the current browser. The published files include no personal tra
 ## Run locally
 
 Download [index.html](https://github.com/mek-khondakar/wallet-tracker/blob/main/index.html) and open it in a modern browser. No build step is required. The HTML bundles its fonts, icons and reporting libraries. Browser support for storage, Web Crypto and downloads may vary when opening a local file.
+
+## Release 1.1.1
+
+Displayed amounts follow the selected language. Switching languages preserves stored amounts. The balance card’s wallet icon ignores short taps. Use Wallet in the navigation bar to manage transfers.
 
 ## Release 1.1
 
